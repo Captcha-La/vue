@@ -1,0 +1,58 @@
+{
+  "name": "@captcha-la/vue",
+  "version": "1.0.1",
+  "description": "Official Captchala CAPTCHA Vue 3 component - Smart CAPTCHA protection for your Vue applications",
+  "main": "dist/captchala-vue.cjs.js",
+  "module": "dist/captchala-vue.esm.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": "./dist/captchala-vue.esm.js",
+      "require": "./dist/captchala-vue.cjs.js",
+      "types": "./dist/index.d.ts"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "vite build",
+    "dev": "vite build --watch",
+    "prepublishOnly": "npm run build"
+  },
+  "peerDependencies": {
+    "vue": "^3.2.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^5.0.0",
+    "typescript": "^5.0.0",
+    "vite": "^5.0.0",
+    "vite-plugin-dts": "^4.5.4",
+    "vue": "^3.4.0",
+    "vue-tsc": "^2.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Captcha-La/vue.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Captcha-La/vue/issues"
+  },
+  "homepage": "https://docs.captcha.la/sdk/web/vue",
+  "keywords": [
+    "captcha",
+    "captchala",
+    "vue",
+    "vue3",
+    "component",
+    "bot-protection",
+    "security",
+    "verification"
+  ],
+  "author": "CaptchaLa <supply@captcha.la>",
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public"
+  }
+}
