@@ -28,6 +28,8 @@ export interface CaptchalaProps {
    * If not provided, the SDK does not auto-retry — @error fires immediately.
    */
   onServerTokenExpired?: () => Promise<string | null> | string | null
+  /** Theme: preset string or { custom: { brightness: 'light'|'dark'|'system', ... } }. */
+  theme?: any
 }
 
 export interface CaptchalaResult {
@@ -40,8 +42,8 @@ export interface CaptchalaResult {
 
 const props = withDefaults(defineProps<CaptchalaProps>(), {
   product: 'popup',
-  action: 'default',
-  lang: 'zh-CN'
+  action: 'default'
+  // lang: undefined → SDK falls back to navigator.language
 })
 
 const emit = defineEmits<{
@@ -78,6 +80,7 @@ async function initCaptcha() {
       product: props.product,
       action: props.action,
       lang: props.lang,
+      theme: props.theme,
       serverToken: props.serverToken,
       onServerTokenExpired: props.onServerTokenExpired
         ? () => props.onServerTokenExpired?.() ?? null

@@ -25,6 +25,8 @@ export declare interface CaptchalaProps {
      * If not provided, the SDK does not auto-retry — @error fires immediately.
      */
     onServerTokenExpired?: () => Promise<string | null> | string | null;
+    /** Theme: preset string or { custom: { brightness: 'light'|'dark'|'system', ... } }. */
+    theme?: any;
 }
 
 export declare interface CaptchalaResult {
@@ -55,7 +57,6 @@ onReady?: (() => any) | undefined;
 }>, {
 product: "popup" | "float" | "embed" | "bind";
 action: string;
-lang: string;
 }, {}, {}, {}, string, ComponentProvideOptions, false, {
 containerRef: HTMLDivElement;
 }, HTMLDivElement>;
