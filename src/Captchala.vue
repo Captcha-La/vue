@@ -32,10 +32,9 @@ export interface CaptchalaProps {
   theme?: any
   /**
    * Set by `@expired="..."` (or passed as a prop). Called once when the pass token
-   * of the last success expires before it was used. With a listener the widget stays
-   * as it is (no @error): show your own message and call `reset()` then `verify()` on
-   * the component. Without one the SDK behaves as before (the bar shows
-   * "Verification expired"; @error fires once).
+   * of the last success expires before it was used, instead of @error. The widget
+   * shows the expiry either way; show your own message or call `reset()` then
+   * `verify()` on the component. Without one @error fires once, as before.
    */
   onExpired?: () => void
 }

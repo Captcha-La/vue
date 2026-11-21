@@ -53,7 +53,7 @@ function handleError(error) {
 | `serverToken` | `string` | - | One-time, server-issued challenge token. Required when the app has `server_token_required=true`. See [Production: serverToken mode](#production-using-servertoken) below. |
 | `product` | `'popup' \| 'float' \| 'embed' \| 'bind'` | `'popup'` | Display mode |
 | `action` | `string` | `'default'` | Action identifier (e.g., 'login', 'register', 'checkout') |
-| `lang` | `string` | `'zh-CN'` | Language code (`'zh-CN'`, `'en'`, `'ja'`, etc.) |
+| `lang` | `string` | browser language | Language code (`'zh-CN'`, `'en'`, `'ja'`, etc.); unset = the browser language |
 
 ## Events
 
@@ -62,7 +62,7 @@ function handleError(error) {
 | `success` | `{ token, type, action }` | Fired when verification succeeds |
 | `error` | `error` | Fired when verification fails |
 | `close` | - | Fired when CAPTCHA is closed |
-| `expired` | - | The pass token expired before it was used (fires once). See [Token expiry](#token-expiry) |
+| `expired` | - | The pass token expired before it was used (fires once; with a listener, instead of `error`; the widget shows the expiry). See [Token expiry](#token-expiry) |
 | `ready` | - | Fired when CAPTCHA is ready |
 
 ## Methods (via ref)
@@ -95,10 +95,11 @@ function handleVerify() {
 ## Token expiry
 
 The pass token from `@success` is valid for a limited time. If the user waits too
-long before submitting, `@expired` fires once. With an `@expired` listener the
-widget stays as it is and `@error` does not fire: you decide what happens, for
-example show a message and call `reset()` then `verify()` to start a new
-verification:
+long before submitting, the widget shows that the verification expired (the bar
+or checkbox asks to verify again; in `bind` mode nothing is shown, since the
+button is yours) and `@expired` fires once. With an `@expired` listener `@error`
+does not fire. You decide what else happens, for example show your own message
+and call `reset()` then `verify()` to start a new verification:
 
 ```vue
 <template>
@@ -123,9 +124,8 @@ function verifyAgain() {
 </script>
 ```
 
-Without an `@expired` listener (or `:on-expired` prop), nothing changes from
-before: the bar shows "Verification expired" with a refresh button and `@error`
-fires once (class `expired`). `@expired` never fires for offline or degraded tokens.
+Without an `@expired` listener (or `:on-expired` prop), `@error` fires once
+(class `expired`), as before. `@expired` never fires for offline or degraded tokens.
 
 ## Display Modes
 

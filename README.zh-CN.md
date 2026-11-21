@@ -53,7 +53,7 @@ function handleError(error) {
 | `serverToken` | `string` | - | 服务端签发的一次性 challenge token。当应用配置 `server_token_required=true` 时必填，详见下方 [生产环境：使用 serverToken](#生产环境使用-servertoken)。 |
 | `product` | `'popup' \| 'float' \| 'embed' \| 'bind'` | `'popup'` | 显示模式 |
 | `action` | `string` | `'default'` | 业务场景标识 (例如 'login'、'register'、'checkout') |
-| `lang` | `string` | `'zh-CN'` | 语言代码 (`'zh-CN'`、`'en'`、`'ja'` 等) |
+| `lang` | `string` | 浏览器语言 | 语言代码 (`'zh-CN'`、`'en'`、`'ja'` 等)；不设置时跟随浏览器语言 |
 
 ## 事件
 
@@ -62,7 +62,7 @@ function handleError(error) {
 | `success` | `{ token, type, action }` | 验证成功时触发 |
 | `error` | `error` | 验证失败时触发 |
 | `close` | - | 验证码关闭时触发 |
-| `expired` | - | pass token 在使用前过期（只触发一次），见 [Token 过期](#token-过期) |
+| `expired` | - | pass token 在使用前过期（只触发一次；监听后代替 `error`；组件会显示验证已过期），见 [Token 过期](#token-过期) |
 | `ready` | - | 验证码就绪时触发 |
 
 ## 通过 ref 调用方法
@@ -94,9 +94,9 @@ function handleVerify() {
 
 ## Token 过期
 
-`@success` 拿到的 pass token 有有效期。用户拖太久才提交时，`@expired` 会触发一次。
-监听了 `@expired` 时组件界面保持不变，也不会触发 `@error`，由你决定怎么处理，例如提示用户，
-再依次调用 `reset()`、`verify()` 重新验证：
+`@success` 拿到的 pass token 有有效期。用户拖太久才提交时，组件会显示验证已过期（触发条或复选框提示重新验证；
+`bind` 模式不显示任何内容，因为按钮是你自己的），并触发一次 `@expired`；监听了它时不会触发 `@error`。其余由你决定，
+例如显示你自己的提示，再依次调用 `reset()`、`verify()` 重新验证：
 
 ```vue
 <template>
@@ -121,7 +121,7 @@ function verifyAgain() {
 </script>
 ```
 
-没有监听 `@expired`（也没传 `:on-expired`）时行为与以前相同：触发条显示「验证已过期」和刷新按钮，并触发一次 `@error`（class 为 `expired`）。
+没有监听 `@expired`（也没传 `:on-expired`）时与以前相同，触发一次 `@error`（class 为 `expired`）。
 离线或降级 token 不会触发 `@expired`。
 
 ## 显示模式

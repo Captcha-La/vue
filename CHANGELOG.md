@@ -3,9 +3,9 @@
 ## 1.1.0
 
 - `expired` event (or `onExpired` prop): called once when the pass token of the last success
-  expires before it was used. With a listener the widget stays as it is and @error does not
-  fire; call `reset()` then `verify()` for a new verification. Without one, behaviour is
-  unchanged (the bar shows "Verification expired" and @error fires once).
+  expires before it was used; with a listener, instead of @error. Either way the widget shows
+  that the verification expired; call `reset()` then `verify()` for a new verification, or
+  show your own prompt. Without one, @error fires once, as before.
 - Needs the current CDN SDK; with an older one the handler is never called.
 
 ## 1.0.2
