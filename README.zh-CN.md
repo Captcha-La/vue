@@ -62,6 +62,7 @@ function handleError(error) {
 | `success` | `{ token, type, action }` | 验证成功时触发 |
 | `error` | `error` | 验证失败时触发 |
 | `close` | - | 验证码关闭时触发 |
+| `expired` | - | pass token 在使用前过期（只触发一次），见 [Token 过期](#token-过期) |
 | `ready` | - | 验证码就绪时触发 |
 
 ## 通过 ref 调用方法
@@ -90,6 +91,38 @@ function handleVerify() {
 | `reset()` | 重置验证码状态 |
 | `destroy()` | 销毁验证码实例 |
 | `bindTo(selector)` | 绑定到指定元素（仅 'bind' 模式） |
+
+## Token 过期
+
+`@success` 拿到的 pass token 有有效期。用户拖太久才提交时，`@expired` 会触发一次。
+监听了 `@expired` 时组件界面保持不变，也不会触发 `@error`，由你决定怎么处理，例如提示用户，
+再依次调用 `reset()`、`verify()` 重新验证：
+
+```vue
+<template>
+  <Captchala ref="captchaRef" app-key="your-app-key" @success="onSuccess" @expired="onExpired" />
+  <p v-if="expired">验证已过期。 <button @click="verifyAgain">重新验证</button></p>
+</template>
+
+<script setup lang="ts">
+import { ref } from 'vue'
+import { Captchala } from '@captcha-la/vue'
+
+const captchaRef = ref()
+const token = ref('')
+const expired = ref(false)
+function onSuccess(r: { token: string }) { token.value = r.token; expired.value = false }
+function onExpired() { token.value = ''; expired.value = true }
+function verifyAgain() {
+  expired.value = false
+  captchaRef.value?.reset()
+  captchaRef.value?.verify()
+}
+</script>
+```
+
+没有监听 `@expired`（也没传 `:on-expired`）时行为与以前相同：触发条显示「验证已过期」和刷新按钮，并触发一次 `@error`（class 为 `expired`）。
+离线或降级 token 不会触发 `@expired`。
 
 ## 显示模式
 

@@ -30,6 +30,14 @@ export interface CaptchalaProps {
   onServerTokenExpired?: () => Promise<string | null> | string | null
   /** Theme: preset string or { custom: { brightness: 'light'|'dark'|'system', ... } }. */
   theme?: any
+  /**
+   * Set by `@expired="..."` (or passed as a prop). Called once when the pass token
+   * of the last success expires before it was used. With a listener the widget stays
+   * as it is (no @error): show your own message and call `reset()` then `verify()` on
+   * the component. Without one the SDK behaves as before (the bar shows
+   * "Verification expired"; @error fires once).
+   */
+  onExpired?: () => void
 }
 
 export interface CaptchalaResult {
@@ -48,6 +56,7 @@ const props = withDefaults(defineProps<CaptchalaProps>(), {
 
 const emit = defineEmits<{
   (e: 'success', result: CaptchalaResult): void
+  (e: 'expired'): void
   (e: 'error', error: any): void
   (e: 'close'): void
   (e: 'ready'): void
@@ -92,6 +101,11 @@ async function initCaptcha() {
       .onSuccess((result: CaptchalaResult) => emit('success', result))
       .onError((err: any) => emit('error', err))
       .onClose(() => emit('close'))
+    // Registered with the SDK only with a listener: without one the SDK behaves as before.
+    // (emit() reaches the @expired listener, which Vue passes in as the onExpired prop.)
+    if (props.onExpired && typeof captchaInstance.onExpired === 'function') {
+      captchaInstance.onExpired(() => emit('expired'))
+    }
 
     if (props.product === 'bind' && props.bindTo) {
       // bind mode: bindTo must be called synchronously after init
@@ -116,7 +130,7 @@ defineExpose({
 
 // Watch reinit-triggering props (不含 lang —— lang 改动走 setLang 原地切, 避免拆掉已打开的 voice overlay)
 watch(
-  () => [props.appKey, props.product, props.bindTo, props.serverToken],
+  () => [props.appKey, props.product, props.bindTo, props.serverToken, !!props.onExpired],
   () => {
     if (initDebounceTimer) {
       clearTimeout(initDebounceTimer)

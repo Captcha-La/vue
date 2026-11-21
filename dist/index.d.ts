@@ -27,6 +27,14 @@ export declare interface CaptchalaProps {
     onServerTokenExpired?: () => Promise<string | null> | string | null;
     /** Theme: preset string or { custom: { brightness: 'light'|'dark'|'system', ... } }. */
     theme?: any;
+    /**
+     * Set by `@expired="..."` (or passed as a prop). Called once when the pass token
+     * of the last success expires before it was used. With a listener the widget stays
+     * as it is (no @error): show your own message and call `reset()` then `verify()` on
+     * the component. Without one the SDK behaves as before (the bar shows
+     * "Verification expired"; @error fires once).
+     */
+    onExpired?: () => void;
 }
 
 export declare interface CaptchalaResult {
@@ -46,11 +54,13 @@ setLang: (lang: string) => any;
 getInstance: () => any;
 }, {}, {}, {}, ComponentOptionsMixin, ComponentOptionsMixin, {} & {
 success: (result: CaptchalaResult) => any;
+expired: () => any;
 error: (error: any) => any;
 close: () => any;
 ready: () => any;
 }, string, PublicProps, Readonly<CaptchalaProps> & Readonly<{
 onSuccess?: ((result: CaptchalaResult) => any) | undefined;
+onExpired?: (() => any) | undefined;
 onError?: ((error: any) => any) | undefined;
 onClose?: (() => any) | undefined;
 onReady?: (() => any) | undefined;

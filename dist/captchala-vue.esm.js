@@ -1,4 +1,4 @@
-import { defineComponent as T, ref as y, watch as p, nextTick as C, onMounted as g, onUnmounted as v, openBlock as k, createElementBlock as S, normalizeClass as b } from "vue";
+import { defineComponent as T, ref as y, watch as f, nextTick as C, onMounted as g, onUnmounted as v, openBlock as k, createElementBlock as E, normalizeClass as x } from "vue";
 const m = [
   "cdn.captcha-cdn.net",
   "cdn.captchala.com"
@@ -8,7 +8,7 @@ const m = [
   error: null,
   promise: null
 };
-function f(n, a, l = 0) {
+function p(n, a, l = 0) {
   return new Promise((o, i) => {
     if (l >= n.length) {
       i(new Error("All CDN servers failed"));
@@ -16,35 +16,35 @@ function f(n, a, l = 0) {
     }
     const d = `https://${n[l]}${a}`, e = document.createElement("script");
     e.src = d, e.async = !0, e.crossOrigin = "anonymous";
-    let s = !1, c;
+    let c = !1, s;
     const r = (u = !1) => {
-      s = !0, clearTimeout(c), e.onload = null, e.onerror = null, u && e.parentNode && e.parentNode.removeChild(e);
+      c = !0, clearTimeout(s), e.onload = null, e.onerror = null, u && e.parentNode && e.parentNode.removeChild(e);
     };
     e.onload = () => {
-      s || (r(!1), o());
+      c || (r(!1), o());
     }, e.onerror = () => {
-      s || (r(!0), f(n, a, l + 1).then(o).catch(i));
-    }, c = setTimeout(() => {
-      s || (r(!0), f(n, a, l + 1).then(o).catch(i));
+      c || (r(!0), p(n, a, l + 1).then(o).catch(i));
+    }, s = setTimeout(() => {
+      c || (r(!0), p(n, a, l + 1).then(o).catch(i));
     }, h), document.body.appendChild(e);
   });
 }
-function w(n, a) {
+function S(n, a) {
   const l = `https://${n[0]}${a}`;
   if (document.querySelector(`link[href="${l}"]`)) return;
   const o = document.createElement("link");
   o.rel = "stylesheet", o.href = l, o.crossOrigin = "anonymous", document.head.appendChild(o);
 }
-function _() {
+function w() {
   return t.loaded || window.Captchala ? (t.loaded = !0, Promise.resolve()) : (t.loading && t.promise || (t.loading = !0, t.promise = new Promise((n, a) => {
-    if (w(m, "/captchala.css"), document.querySelector('script[src*="captchala.js"]')) {
+    if (S(m, "/captchala.css"), document.querySelector('script[src*="captchala.js"]')) {
       let o = 0;
       const i = h / 50, d = setInterval(() => {
         o++, window.Captchala ? (clearInterval(d), t.loaded = !0, t.loading = !1, n()) : o >= i && (clearInterval(d), t.loading = !1, t.error = new Error("SDK load timeout - script exists but SDK not initialized"), a(t.error));
       }, 50);
       return;
     }
-    f(m, "/captchala.js").then(() => {
+    p(m, "/captchala.js").then(() => {
       t.loaded = !0, t.loading = !1, n();
     }).catch((o) => {
       t.loading = !1, t.error = o, a(o);
@@ -54,7 +54,7 @@ function _() {
 function R() {
   return t.loaded || !!window.Captchala;
 }
-const E = /* @__PURE__ */ T({
+const b = /* @__PURE__ */ T({
   __name: "Captchala",
   props: {
     appKey: {},
@@ -64,15 +64,16 @@ const E = /* @__PURE__ */ T({
     bindTo: {},
     serverToken: {},
     onServerTokenExpired: {},
-    theme: {}
+    theme: {},
+    onExpired: {}
   },
-  emits: ["success", "error", "close", "ready"],
+  emits: ["success", "expired", "error", "close", "ready"],
   setup(n, { expose: a, emit: l }) {
     const o = n, i = l, d = y(null);
-    let e = null, s = null;
-    async function c() {
+    let e = null, c = null;
+    async function s() {
       try {
-        if (await _(), !window.Captchala || !d.value) return;
+        if (await w(), !window.Captchala || !d.value) return;
         for (e && (e.destroy(), e = null); d.value.firstChild; )
           d.value.removeChild(d.value.firstChild);
         e = window.Captchala.init({
@@ -86,7 +87,7 @@ const E = /* @__PURE__ */ T({
             var r;
             return ((r = o.onServerTokenExpired) == null ? void 0 : r.call(o)) ?? null;
           } : void 0
-        }), e.onReady(() => i("ready")).onSuccess((r) => i("success", r)).onError((r) => i("error", r)).onClose(() => i("close")), o.product === "bind" && o.bindTo ? e.bindTo(o.bindTo) : o.product !== "bind" && e.appendTo(d.value);
+        }), e.onReady(() => i("ready")).onSuccess((r) => i("success", r)).onError((r) => i("error", r)).onClose(() => i("close")), o.onExpired && typeof e.onExpired == "function" && e.onExpired(() => i("expired")), o.product === "bind" && o.bindTo ? e.bindTo(o.bindTo) : o.product !== "bind" && e.appendTo(d.value);
       } catch (r) {
         i("error", r);
       }
@@ -101,37 +102,37 @@ const E = /* @__PURE__ */ T({
         return (u = e == null ? void 0 : e.setLang) == null ? void 0 : u.call(e, r);
       },
       getInstance: () => e
-    }), p(
-      () => [o.appKey, o.product, o.bindTo, o.serverToken],
+    }), f(
+      () => [o.appKey, o.product, o.bindTo, o.serverToken, !!o.onExpired],
       () => {
-        s && clearTimeout(s), s = setTimeout(() => {
-          C(() => c());
+        c && clearTimeout(c), c = setTimeout(() => {
+          C(() => s());
         }, 100);
       }
-    ), p(
+    ), f(
       () => o.lang,
       (r) => {
         r && (e != null && e.setLang) && e.setLang(r);
       }
     ), g(() => {
-      c();
+      s();
     }), v(() => {
-      s && (clearTimeout(s), s = null), e && (e.destroy(), e = null);
-    }), (r, u) => (k(), S("div", {
+      c && (clearTimeout(c), c = null), e && (e.destroy(), e = null);
+    }), (r, u) => (k(), E("div", {
       ref_key: "containerRef",
       ref: d,
-      class: b(["captchala-container", { "captchala-container--bind": o.product === "bind" }])
+      class: x(["captchala-container", { "captchala-container--bind": o.product === "bind" }])
     }, null, 2));
   }
-}), x = (n, a) => {
+}), _ = (n, a) => {
   const l = n.__vccOpts || n;
   for (const [o, i] of a)
     l[o] = i;
   return l;
-}, D = /* @__PURE__ */ x(E, [["__scopeId", "data-v-dbf917ef"]]);
+}, D = /* @__PURE__ */ _(b, [["__scopeId", "data-v-dca74513"]]);
 export {
   D as Captchala,
   D as default,
   R as isCaptchalaLoaded,
-  _ as loadCaptchalaSDK
+  w as loadCaptchalaSDK
 };

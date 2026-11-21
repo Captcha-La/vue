@@ -62,6 +62,7 @@ function handleError(error) {
 | `success` | `{ token, type, action }` | Fired when verification succeeds |
 | `error` | `error` | Fired when verification fails |
 | `close` | - | Fired when CAPTCHA is closed |
+| `expired` | - | The pass token expired before it was used (fires once). See [Token expiry](#token-expiry) |
 | `ready` | - | Fired when CAPTCHA is ready |
 
 ## Methods (via ref)
@@ -90,6 +91,41 @@ function handleVerify() {
 | `reset()` | Reset CAPTCHA state |
 | `destroy()` | Destroy CAPTCHA instance |
 | `bindTo(selector)` | Bind to element (for 'bind' mode) |
+
+## Token expiry
+
+The pass token from `@success` is valid for a limited time. If the user waits too
+long before submitting, `@expired` fires once. With an `@expired` listener the
+widget stays as it is and `@error` does not fire: you decide what happens, for
+example show a message and call `reset()` then `verify()` to start a new
+verification:
+
+```vue
+<template>
+  <Captchala ref="captchaRef" app-key="your-app-key" @success="onSuccess" @expired="onExpired" />
+  <p v-if="expired">Token expired. <button @click="verifyAgain">Verify again</button></p>
+</template>
+
+<script setup lang="ts">
+import { ref } from 'vue'
+import { Captchala } from '@captcha-la/vue'
+
+const captchaRef = ref()
+const token = ref('')
+const expired = ref(false)
+function onSuccess(r: { token: string }) { token.value = r.token; expired.value = false }
+function onExpired() { token.value = ''; expired.value = true }
+function verifyAgain() {
+  expired.value = false
+  captchaRef.value?.reset()
+  captchaRef.value?.verify()
+}
+</script>
+```
+
+Without an `@expired` listener (or `:on-expired` prop), nothing changes from
+before: the bar shows "Verification expired" with a refresh button and `@error`
+fires once (class `expired`). `@expired` never fires for offline or degraded tokens.
 
 ## Display Modes
 
