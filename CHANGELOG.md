@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.1
+
+- README: server-side examples use the current endpoints (`https://verify.captcha.la/v1/validate`
+  with `pass_token`, and `/v1/server/challenge/issue` on the same host); fixed documentation links.
+  No code changes.
+
 ## 1.1.0
 
 - `expired` event (or `onExpired` prop): called once when the pass token of the last success

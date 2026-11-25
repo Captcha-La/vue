@@ -129,7 +129,7 @@ const b = /* @__PURE__ */ T({
   for (const [o, i] of a)
     l[o] = i;
   return l;
-}, D = /* @__PURE__ */ _(b, [["__scopeId", "data-v-dca74513"]]);
+}, D = /* @__PURE__ */ _(b, [["__scopeId", "data-v-9700ecd1"]]);
 export {
   D as Captchala,
   D as default,
