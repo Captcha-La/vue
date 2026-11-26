@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.2
+
+- README in Japanese, Korean, Spanish, Portuguese (BR) and German, with a language switcher in every README. No code changes.
+
 ## 1.1.1
 
 - README: server-side examples use the current endpoints (`https://verify.captcha.la/v1/validate`
