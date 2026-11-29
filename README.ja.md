@@ -183,9 +183,8 @@ function handleSuccess(result) {
 ## 本番環境: `serverToken` の利用
 
 本番環境（ログイン、会員登録、決済など）では、**サーバー発行トークンフロー** を推奨します。
-バックエンドがアプリシークレットを保持し、`X-App-Key` と `X-App-Secret` を付けて
-`POST /v1/server/challenge/issue` を呼び出してワンタイムの `server_token`（TTL 5 分）を発行し、
-そのトークンをブラウザに渡します。
+バックエンドが App Key と App Secret で使い捨ての `server_token`（TTL 5 分）を発行し、
+ブラウザに渡します。
 
 ```vue
 <template>
@@ -206,7 +205,7 @@ import { Captchala } from '@captcha-la/vue'
 const serverToken = ref<string>()
 
 onMounted(async () => {
-  // Your own backend endpoint that proxies /v1/server/challenge/issue
+  // Your own backend endpoint that issues the server token
   const r = await fetch('/api/captcha-token')
   const d = await r.json()
   serverToken.value = d.server_token
@@ -222,23 +221,20 @@ function onSuccess(result: { token: string }) {
 
 ```js
 // server.js — call this from your own /api/captcha-token handler
+import { CaptchaLaClient } from '@captcha-la/node'
+
+// Reads CAPTCHALA_APP_KEY / CAPTCHALA_APP_SECRET from the environment
+const captchala = new CaptchaLaClient()
+
 app.get('/api/captcha-token', async (req, res) => {
-  const r = await fetch('https://verify.captcha.la/v1/server/challenge/issue', {
-    method: 'POST',
-    headers: {
-      'X-App-Key': process.env.CAPTCHALA_APP_KEY,
-      'X-App-Secret': process.env.CAPTCHALA_APP_SECRET,
-      'Content-Type': 'application/x-www-form-urlencoded'
-    },
-    body: 'action=login&ttl=300'
-  })
-  const { data } = await r.json()
-  res.json({ server_token: data.server_token })
+  const issue = await captchala.issueServerToken('login', { ttl: 300 })
+  if (!issue.ok) return res.status(503).json({ error: issue.error })
+  res.json({ server_token: issue.token })
 })
 ```
 
 注意:
-- `X-App-Secret` をブラウザのコードに埋め込まないでください。
+- App Secret をブラウザのコードに埋め込まないでください。
 - 各 `server_token` は 1 回しか使用できません。ウィジェットをマウントするたびに再発行してください。
 - `server_token_required=false` のレガシーアプリでは、引き続き公開 `appKey` のみのフローを利用できます。
 
@@ -248,22 +244,19 @@ app.get('/api/captcha-token', async (req, res) => {
 
 ```js
 // Your backend
-const response = await fetch('https://verify.captcha.la/v1/validate', {
-  method: 'POST',
-  headers: {
-    'Content-Type': 'application/json',
-    'X-App-Key': process.env.CAPTCHALA_APP_KEY,
-    'X-App-Secret': process.env.CAPTCHALA_APP_SECRET
-  },
-  // pass_token = result.token from onSuccess; client_ip is optional but recommended
-  body: JSON.stringify({ pass_token: token, client_ip: req.ip })
-})
+import { CaptchaLaClient } from '@captcha-la/node'
 
-const result = await response.json()
-if (result.code === 0 && result.data.valid === true) {
+// Reads CAPTCHALA_APP_KEY / CAPTCHALA_APP_SECRET from the environment
+const captchala = new CaptchaLaClient()
+
+// token = result.token from onSuccess; clientIp is optional but recommended
+const result = await captchala.validate(token, { clientIp: req.ip })
+if (result.valid) {
   // Token is valid, proceed with the request
 }
 ```
+
+例では [`@captcha-la/node`](https://www.npmjs.com/package/@captcha-la/node) を使用しています。[PHP](https://github.com/Captcha-La/captchala-php)、[Python](https://github.com/Captcha-La/captchala-python)、[Go](https://github.com/Captcha-La/captchala-go) 向けのサーバー SDK もあります。
 
 ## TypeScript サポート
 

@@ -184,9 +184,8 @@ function handleSuccess(result) {
 ## Produktion: `serverToken` verwenden
 
 Für die Produktion (Login, Registrierung, Zahlung usw.) empfehlen wir den
-**Ablauf mit serverseitig ausgestelltem Token**. Ihr Backend verwahrt das App-Secret, ruft
-`POST /v1/server/challenge/issue` mit `X-App-Key` + `X-App-Secret` auf, um ein einmaliges
-`server_token` (TTL 5 Minuten) zu erzeugen, und übergibt dieses Token an den Browser.
+**Ablauf mit serverseitig ausgestelltem Token**. Ihr Backend erzeugt mit App Key und App Secret ein einmaliges `server_token` (TTL 5 Minuten)
+und übergibt dieses Token an den Browser.
 
 ```vue
 <template>
@@ -207,7 +206,7 @@ import { Captchala } from '@captcha-la/vue'
 const serverToken = ref<string>()
 
 onMounted(async () => {
-  // Your own backend endpoint that proxies /v1/server/challenge/issue
+  // Your own backend endpoint that issues the server token
   const r = await fetch('/api/captcha-token')
   const d = await r.json()
   serverToken.value = d.server_token
@@ -223,23 +222,20 @@ Beispiel für einen Backend-Endpunkt (Node.js / Express):
 
 ```js
 // server.js — call this from your own /api/captcha-token handler
+import { CaptchaLaClient } from '@captcha-la/node'
+
+// Reads CAPTCHALA_APP_KEY / CAPTCHALA_APP_SECRET from the environment
+const captchala = new CaptchaLaClient()
+
 app.get('/api/captcha-token', async (req, res) => {
-  const r = await fetch('https://verify.captcha.la/v1/server/challenge/issue', {
-    method: 'POST',
-    headers: {
-      'X-App-Key': process.env.CAPTCHALA_APP_KEY,
-      'X-App-Secret': process.env.CAPTCHALA_APP_SECRET,
-      'Content-Type': 'application/x-www-form-urlencoded'
-    },
-    body: 'action=login&ttl=300'
-  })
-  const { data } = await r.json()
-  res.json({ server_token: data.server_token })
+  const issue = await captchala.issueServerToken('login', { ttl: 300 })
+  if (!issue.ok) return res.status(503).json({ error: issue.error })
+  res.json({ server_token: issue.token })
 })
 ```
 
 Hinweise:
-- Betten Sie `X-App-Secret` niemals in Browser-Code ein.
+- Betten Sie das App Secret niemals in Browser-Code ein.
 - Jedes `server_token` kann genau einmal verwendet werden. Erzeugen Sie vor jedem Mounten des Widgets ein neues.
 - Ältere Apps mit `server_token_required=false` können weiterhin den Ablauf nur mit dem öffentlichen `appKey` nutzen.
 
@@ -249,22 +245,19 @@ Nachdem Sie das Token in `onSuccess` erhalten haben, validieren Sie es auf Ihrem
 
 ```js
 // Your backend
-const response = await fetch('https://verify.captcha.la/v1/validate', {
-  method: 'POST',
-  headers: {
-    'Content-Type': 'application/json',
-    'X-App-Key': process.env.CAPTCHALA_APP_KEY,
-    'X-App-Secret': process.env.CAPTCHALA_APP_SECRET
-  },
-  // pass_token = result.token from onSuccess; client_ip is optional but recommended
-  body: JSON.stringify({ pass_token: token, client_ip: req.ip })
-})
+import { CaptchaLaClient } from '@captcha-la/node'
 
-const result = await response.json()
-if (result.code === 0 && result.data.valid === true) {
+// Reads CAPTCHALA_APP_KEY / CAPTCHALA_APP_SECRET from the environment
+const captchala = new CaptchaLaClient()
+
+// token = result.token from onSuccess; clientIp is optional but recommended
+const result = await captchala.validate(token, { clientIp: req.ip })
+if (result.valid) {
   // Token is valid, proceed with the request
 }
 ```
+
+Die Beispiele verwenden [`@captcha-la/node`](https://www.npmjs.com/package/@captcha-la/node). Server-SDKs gibt es auch für [PHP](https://github.com/Captcha-La/captchala-php), [Python](https://github.com/Captcha-La/captchala-python) und [Go](https://github.com/Captcha-La/captchala-go).
 
 ## TypeScript-Unterstützung
 

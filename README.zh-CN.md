@@ -179,8 +179,7 @@ function handleSuccess(result) {
 ## 生产环境：使用 `serverToken`
 
 生产环境（注册 / 登录 / 支付等）推荐使用 **服务端签发的一次性 token**。
-后端持有 `app_secret`，调用 `POST /v1/server/challenge/issue`（带
-`X-App-Key` + `X-App-Secret`）签发一次性 `server_token`（TTL 5 分钟，单次消费），
+后端用 App Key 和 App Secret 签发一次性 `server_token`（TTL 5 分钟，单次消费），
 再下发给前端。这样可以避免任何拿到公开 `app_key` 的人通过打码平台批量调用。
 
 ```vue
@@ -202,7 +201,7 @@ import { Captchala } from '@captcha-la/vue'
 const serverToken = ref<string>()
 
 onMounted(async () => {
-  // 你自己的后端代理 /v1/server/challenge/issue
+  // 你自己的后端接口，签发 server token
   const r = await fetch('/api/captcha-token')
   const d = await r.json()
   serverToken.value = d.server_token
@@ -218,23 +217,20 @@ function onSuccess(result: { token: string }) {
 
 ```js
 // server.js — 在你自己的 /api/captcha-token handler 里调用
+import { CaptchaLaClient } from '@captcha-la/node'
+
+// Reads CAPTCHALA_APP_KEY / CAPTCHALA_APP_SECRET from the environment
+const captchala = new CaptchaLaClient()
+
 app.get('/api/captcha-token', async (req, res) => {
-  const r = await fetch('https://verify.captcha.la/v1/server/challenge/issue', {
-    method: 'POST',
-    headers: {
-      'X-App-Key': process.env.CAPTCHALA_APP_KEY,
-      'X-App-Secret': process.env.CAPTCHALA_APP_SECRET,
-      'Content-Type': 'application/x-www-form-urlencoded'
-    },
-    body: 'action=login&ttl=300'
-  })
-  const { data } = await r.json()
-  res.json({ server_token: data.server_token })
+  const issue = await captchala.issueServerToken('login', { ttl: 300 })
+  if (!issue.ok) return res.status(503).json({ error: issue.error })
+  res.json({ server_token: issue.token })
 })
 ```
 
 注意事项：
-- 永远不要把 `X-App-Secret` 放进浏览器代码。
+- 永远不要把 App Secret 放进浏览器代码。
 - 每个 `server_token` 只能用一次，每次挂载组件前都要重新生成。
 - 老应用如果 `server_token_required=false`，仍然可以只用公开 `appKey` 模式。
 
@@ -244,22 +240,19 @@ app.get('/api/captcha-token', async (req, res) => {
 
 ```js
 // 你的后端
-const response = await fetch('https://verify.captcha.la/v1/validate', {
-  method: 'POST',
-  headers: {
-    'Content-Type': 'application/json',
-    'X-App-Key': process.env.CAPTCHALA_APP_KEY,
-    'X-App-Secret': process.env.CAPTCHALA_APP_SECRET
-  },
-  // pass_token = result.token from onSuccess; client_ip is optional but recommended
-  body: JSON.stringify({ pass_token: token, client_ip: req.ip })
-})
+import { CaptchaLaClient } from '@captcha-la/node'
 
-const result = await response.json()
-if (result.code === 0 && result.data.valid === true) {
+// Reads CAPTCHALA_APP_KEY / CAPTCHALA_APP_SECRET from the environment
+const captchala = new CaptchaLaClient()
+
+// token = result.token from onSuccess; clientIp is optional but recommended
+const result = await captchala.validate(token, { clientIp: req.ip })
+if (result.valid) {
   // 校验通过，继续处理业务请求
 }
 ```
+
+示例使用 [`@captcha-la/node`](https://www.npmjs.com/package/@captcha-la/node)。另有 [PHP](https://github.com/Captcha-La/captchala-php)、[Python](https://github.com/Captcha-La/captchala-python)、[Go](https://github.com/Captcha-La/captchala-go) 服务端 SDK。
 
 ## TypeScript 支持
 
